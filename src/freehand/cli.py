@@ -53,6 +53,14 @@ CHECK_TASK = ("This is a connectivity check of the Freehand harness. Call the ba
               "'echo freehand-check && cat check_token.txt' right now, then reply with its output.")
 
 
+def port(value: str) -> int:
+    """A TCP port, for argparse: one out of range is a usage error here, not a traceback from bind() later."""
+    number = int(value)
+    if not 0 <= number <= 65535:
+        raise argparse.ArgumentTypeError(f"{value} is not a port number (0-65535)")
+    return number
+
+
 def reasoning_round_trip(token: str, model: str, api_base: str) -> tuple[bool, str]:
     """Two direct calls: one that needs some reasoning, then one that sends its encrypted reasoning back."""
     import urllib.request
@@ -1240,7 +1248,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--deployment", help="the deployment name an Azure service calls the model by")
     p.add_argument("--project", help="the Google Cloud project of a Vertex AI service (default GOOGLE_CLOUD_PROJECT)")
     p.add_argument("--new-account", action="store_true", help="register another ChatGPT account")
-    p.add_argument("--port", type=int, default=auth.DEFAULT_PORT, help="local callback port (default 1455)")
+    p.add_argument("--port", type=port, default=auth.DEFAULT_PORT, help="local callback port (default 1455)")
     p.add_argument("--no-browser", action="store_true", help="print the sign-in link instead of opening a browser")
     p.add_argument("--allow-plaintext", action="store_true", help="copilot: agree, without being asked, that the "
                    "GitHub sign-in is kept in a file under Freehand's home instead of the system keychain")
@@ -1303,7 +1311,7 @@ def main(argv: list[str] | None = None) -> int:
         x.add_argument("--timeout", type=float, default=120.0, help="seconds to wait for the server (default 120)")
     sub.add_parser("acp", help="ACP v1 agent over stdio for editors and other clients").set_defaults(func=cmd_acp)
     p = sub.add_parser("web", help="the interface in a browser window, served to this machine only")
-    p.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: any free one)")
+    p.add_argument("--port", type=port, default=0, help="port on 127.0.0.1 (default: any free one)")
     p.add_argument("--no-open", action="store_true", help="print the address instead of opening a browser")
     p.add_argument("--background", action="store_true",
                    help="for the desktop app: use the server running in the background, or start one that outlives "
