@@ -850,6 +850,7 @@ def export_markdown(d: Path, max_output_lines: int = 60) -> str:
            f"{cfg.get('model')} · started {s.get('created')}", ""]
     fence = "````"
     open_console = False
+    command = None                                   # the bash command whose result comes next
     from freehand import export
     known = export._known_calls(d)
     try:
@@ -875,6 +876,7 @@ def export_markdown(d: Path, max_output_lines: int = 60) -> str:
         elif kind == "tool_call":
             args = export._args(str(ev.get("args") or ""), known)
             if ev.get("tool") == "bash":
+                command = args.get("command")
                 out += [f"{fence}console", f"$ {args.get('command', '')}"]
                 open_console = True
             elif ev.get("tool") == "apply_patch":
@@ -886,12 +888,8 @@ def export_markdown(d: Path, max_output_lines: int = 60) -> str:
         elif kind == "tool_result" and ev.get("tool") == "bash":
             if not open_console:
                 out += [f"{fence}console"]
-            text = ""
-            try:
-                text = Path(str(ev.get("output"))).read_text(encoding="utf-8", errors="replace").split("\n", 1)[-1]
-            except (OSError, ValueError):
-                pass
-            body = text.rstrip("\n").splitlines()
+            # the output file starts with "$ command\n", and a command can have lines of its own (a heredoc)
+            body = export.bash_output({"args": {"command": command}, "result": ev}).rstrip("\n").splitlines()
             if len(body) > max_output_lines:
                 body = body[: max_output_lines // 2] + [f"… {len(body) - max_output_lines} lines …"] + body[-max_output_lines // 2:]
             status = "killed (timeout)" if ev.get("killed") else f"exit {ev.get('exit_code')}"
