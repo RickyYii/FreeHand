@@ -179,6 +179,11 @@ def read_settings() -> dict[str, Any]:
         validate(data.get("compaction"))
     except ValueError as exc:
         raise SettingsError(f"{path}: {exc}") from None
+    name = data.get("provider")
+    if name and not (isinstance(name, str) and name in providers.PROVIDERS):
+        # the value as the file spells it, so that it can be found there
+        raise SettingsError(f'{path}: "provider" is {json.dumps(name, ensure_ascii=False)}, not one of '
+                            f'{", ".join(providers.PROVIDERS)}.')
     return data
 
 
